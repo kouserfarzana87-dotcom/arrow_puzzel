@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arrow Puzzle | ایرو پزل</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f6f8b">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="An English and Urdu arrow puzzle game. Tap arrows whose path is clear to send them off the board, see stickers and hear praise. Also known as arrow escape.">
+<style>
+:root{--bg:#e8f1f5;--board:#fff;--ink:#14324a;--tile:#1f6f8b;--on:#fff;--bad:#d1495b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f2231;--board:#173247;--ink:#e6f1f6;--tile:#5fc2d9;--on:#0f2231;--bad:#ff7a8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f2231;--board:#173247;--ink:#e6f1f6;--tile:#5fc2d9;--on:#0f2231;--bad:#ff7a8a;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Nastaliq Urdu",sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:20px 16px}
+h1{margin:0 0 4px;font-size:2rem}
+p{margin:6px 0}
+#board{display:grid;gap:6px;background:var(--board);padding:10px;border-radius:14px;margin:14px 0;overflow:hidden}
+.cell{aspect-ratio:1}
+button{font:inherit;cursor:pointer;border:0;background:var(--tile);color:var(--on);border-radius:10px}
+.cell button{width:100%;height:100%;font-size:1.9rem;font-weight:700;padding:0;transition:transform .35s ease-in,opacity .35s}
+.bar button{padding:10px 18px;margin:4px}
+button.bad{background:var(--bad);animation:s .3s}
+@keyframes s{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#msg{min-height:1.6em;font-size:1.2rem;font-weight:600}
+.sticker{position:fixed;font-size:3.5rem;pointer-events:none;z-index:9;animation:pop .9s forwards}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(0)}40%{transform:translate(-50%,-50%) scale(1.3)}100%{transform:translate(-50%,-120%) scale(1);opacity:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>Arrow Puzzle<br><span dir="rtl">ایرو پزل</span></h1>
+<p>Tap an arrow with a clear path.</p>
+<p dir="rtl">وہ تیر دبائیں جس کا راستہ خالی ہو۔</p>
+<p id="info"></p>
+<div id="board"></div>
+<p id="msg" aria-live="polite"></p>
+<div class="bar">
+<button id="next" hidden>Next level | اگلا لیول</button>
+<button id="new">New puzzle | نیا پزل</button>
+<button id="snd">Sound: On | آواز</button>
+</div>
+</main>
+<script>
+const D=[["↑",0,-1],["→",1,0],["↓",0,1],["←",-1,0]];
+const $=id=>document.getElementById(id);
+let level=1,n,grid,left,sound=true,ac;
+const praise=[["Correct!","درست!"],["Well done!","شاباش!"],["Great!","بہت خوب!"],["Amazing!","کمال!"]];
+const stickers=["⭐","🎉","👏","😍","🏆","🌟"];
+
+function say([en,ur]){
+  $("msg").textContent=en+" | "+ur;
+  if(!sound)return;
+  try{
+    speechSynthesis.cancel();
+    for(const [t,l] of [[en,"en-US"],[ur,"ur-PK"]]){
+      const u=new SpeechSynthesisUtterance(t);
+      u.lang=l;speechSynthesis.speak(u);
+    }
+  }catch(e){}
+}
+function sticker(el){
+  const r=el.getBoundingClientRect(),s=document.createElement("div");
+  s.className="sticker";
+  s.textContent=stickers[Math.random()*stickers.length|0];
+  s.style.left=r.left+r.width/2+"px";s.style.top=r.top+r.height/2+"px";
+  document.body.appendChild(s);
+  setTimeout(()=>s.remove(),900);
+}
+function beep(f){
+  if(!sound)return;
+  try{
+    ac=ac||new AudioContext();ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=f;g.gain.value=.08;
+    o.connect(g);g.connect(ac.destination);
+    o.start();o.stop(ac.currentTime+.12);
+  }catch(e){}
+}
+function clear(x,y,d){
+  const [,dx,dy]=D[d];
+  for(x+=dx,y+=dy;x>=0&&y>=0&&x<n&&y<n;x+=dx,y+=dy)
+    if(grid[y*n+x]!==null)return false;
+  return true;
+}
+/* Every board is solvable */
+function build(){
+  n=Math.min(3+level,7);
+  grid=Array(n*n).fill(null);
+  for(;;){
+    const opts=[];
+    for(let i=0;i<n*n;i++)if(grid[i]===null)
+      for(let d=0;d<4;d++)if(clear(i%n,i/n|0,d))opts.push([i,d]);
+    if(!opts.length)break;
+    const [i,d]=opts[Math.random()*opts.length|0];
+    grid[i]=d;
+  }
+  left=grid.filter(v=>v!==null).length;
+  draw();
+}
+function draw(){
+  const b=$("board");
+  b.innerHTML="";
+  b.style.gridTemplateColumns=`repeat(${n},1fr)`;
+  grid.forEach((d,i)=>{
+    const c=document.createElement("div");c.className="cell";
+    if(d!==null){
+      const t=document.createElement("button");
+      t.textContent=D[d][0];
+      t.setAttribute("aria-label","Arrow "+D[d][0]);
+      t.onclick=()=>tap(t,i);
+      c.appendChild(t);
+    }
+    b.appendChild(c);
+  });
+  $("msg").textContent="";
+  $("next").hidden=true;
+  info();
+}
+function info(){$("info").textContent=`Level ${level} | Arrows left: ${left}`}
+function tap(t,i){
+  const d=grid[i];
+  if(d===null)return;
+  if(!clear(i%n,i/n|0,d)){
+    t.classList.remove("bad");void t.offsetWidth;t.classList.add("bad");
+    setTimeout(()=>t.classList.remove("bad"),400);
+    beep(180);say(["Path blocked","راستہ بند ہے"]);
+    return;
+  }
+  sticker(t);
+  grid[i]=null;left--;info();
+  t.style.transform=`translate(${D[d][1]*500}%,${D[d][2]*500}%)`;
+  t.style.opacity=0;t.disabled=true;
+  setTimeout(()=>t.remove(),350);
+  beep(660);
+  if(left)say(praise[Math.random()*praise.length|0]);
+  else{say(["Level complete!","لیول مکمل ہو گیا!"]);$("next").hidden=false}
+}
+$("next").onclick=()=>{level++;build()};
+$("new").onclick=build;
+$("snd").onclick=()=>{sound=!sound;$("snd").textContent="Sound: "+(sound?"On":"Off")+" | آواز"};
+build();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
