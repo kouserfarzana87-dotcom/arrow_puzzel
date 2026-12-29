@@ -1,12 +1,12 @@
 {
- "name": "ऐरो पज़ल",
- "short_name": "ऐरो पज़ल",
+ "name": "ایرو پزل",
+ "short_name": "ایرو پزل",
  "id": "./",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "lang": "hi",
+ "lang": "ur",
  "background_color": "#e8f1f5",
  "theme_color": "#1f6f8b",
  "icons": [
