@@ -32,6 +32,22 @@ button.bad{background:var(--bad);animation:s .3s}
 #total{font-size:2rem;font-weight:700}
 .sticker{position:fixed;font-size:3.5rem;pointer-events:none;z-index:9;animation:pop .9s forwards}
 @keyframes pop{0%{transform:translate(-50%,-50%) scale(0)}40%{transform:translate(-50%,-50%) scale(1.3)}100%{transform:translate(-50%,-120%) scale(1);opacity:0}}
+/* colours matching the app icon */
+:root:root{--ink:#fff;--board:rgba(255,255,255,.95)}
+body{min-height:100vh;background:linear-gradient(#5c46c8,#1b8f9c) fixed}
+#start{background:linear-gradient(#5c46c8,#1b8f9c)}
+.bar button,#start button{background:#fff;color:#2b2470;font-weight:700}
+.cell button[data-d="0"]{background:#ff5c7a}
+.cell button[data-d="1"]{background:#f29100}
+.cell button[data-d="2"]{background:#3d8bff}
+.cell button[data-d="3"]{background:#22a853}
+.cell button{color:#fff}
+.cell button.bad{background:#8b0020}
+body.bw,body.bw #start{background:#111}
+body.bw .bar button,body.bw #start button{color:#000}
+body.bw .cell button{background:#222}
+body.bw .cell button.bad{background:#777}
+body.bw #total,body.bw .sticker{filter:grayscale(1)}
 </style>
 </head>
 <body>
@@ -41,6 +57,7 @@ button.bad{background:var(--bad);animation:s .3s}
 <p id="where" dir="rtl"></p>
 <p id="ask" dir="rtl">کیا آپ کھیلنا چاہتے ہیں؟</p>
 <div><button id="yes">کھیلیں | Play</button><button id="no">ابھی نہیں | Not now</button></div>
+<div><button class="look"></button></div>
 </div>
 <main>
 <h1>Arrow Puzzle<br><span dir="rtl">ایرو پزل</span></h1>
@@ -52,6 +69,7 @@ button.bad{background:var(--bad);animation:s .3s}
 <div class="bar">
 <button id="next" hidden>Next level | اگلا لیول</button>
 <button id="new">New puzzle | نیا پزل</button>
+<button class="look"></button>
 <button id="snd">Sound: On | آواز</button>
 </div>
 </main>
@@ -140,6 +158,7 @@ function draw(){
     if(d!==null){
       const t=document.createElement("button");
       t.textContent=D[d][0];
+      t.dataset.d=d;
       t.setAttribute("aria-label","Arrow "+D[d][0]);
       t.onclick=()=>tap(t,i);
       c.appendChild(t);
@@ -174,6 +193,14 @@ $("new").onclick=()=>{score=base;build()};
 $("yes").onclick=()=>{$("start").hidden=true};
 $("no").onclick=()=>{$("ask").textContent="ٹھیک ہے! جب دل چاہے «کھیلیں» دبائیں۔"};
 $("snd").onclick=()=>{sound=!sound;$("snd").textContent="Sound: "+(sound?"On":"Off")+" | آواز"};
+let bw=false;
+try{bw=localStorage.getItem("arrow-bw")==="1"}catch(e){}
+function look(){
+  document.body.classList.toggle("bw",bw);
+  document.querySelectorAll(".look").forEach(x=>x.textContent=bw?"رنگین کریں | Colour":"بلیک اینڈ وائٹ | B&W");
+}
+document.querySelectorAll(".look").forEach(x=>x.onclick=()=>{bw=!bw;try{localStorage.setItem("arrow-bw",bw?"1":"0")}catch(e){}look()});
+look();
 if(!load())build();
 home();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
