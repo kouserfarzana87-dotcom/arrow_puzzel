@@ -26,11 +26,22 @@ button{font:inherit;cursor:pointer;border:0;background:var(--tile);color:var(--o
 button.bad{background:var(--bad);animation:s .3s}
 @keyframes s{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #msg{min-height:1.6em;font-size:1.2rem;font-weight:600}
+#start{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:16px}
+#start[hidden]{display:none}
+#start button{padding:12px 28px;margin:6px;font-size:1.2rem}
+#total{font-size:2rem;font-weight:700}
 .sticker{position:fixed;font-size:3.5rem;pointer-events:none;z-index:9;animation:pop .9s forwards}
 @keyframes pop{0%{transform:translate(-50%,-50%) scale(0)}40%{transform:translate(-50%,-50%) scale(1.3)}100%{transform:translate(-50%,-120%) scale(1);opacity:0}}
 </style>
 </head>
 <body>
+<div id="start">
+<h1>Arrow Puzzle<br><span dir="rtl">ایرو پزل</span></h1>
+<p id="total"></p>
+<p id="where" dir="rtl"></p>
+<p id="ask" dir="rtl">کیا آپ کھیلنا چاہتے ہیں؟</p>
+<div><button id="yes">کھیلیں | Play</button><button id="no">ابھی نہیں | Not now</button></div>
+</div>
 <main>
 <h1>Arrow Puzzle<br><span dir="rtl">ایرو پزل</span></h1>
 <p>Tap an arrow with a clear path.</p>
@@ -47,7 +58,25 @@ button.bad{background:var(--bad);animation:s .3s}
 <script>
 const D=[["↑",0,-1],["→",1,0],["↓",0,1],["←",-1,0]];
 const $=id=>document.getElementById(id);
-let level=1,n,grid,left,sound=true,ac;
+let level=1,n,grid,left,sound=true,ac,score=0,base=0;
+const KEY="arrow-save";
+function save(){try{localStorage.setItem(KEY,JSON.stringify({level,score,base,grid}))}catch(e){}}
+function load(){
+  try{
+    const v=JSON.parse(localStorage.getItem(KEY));
+    if(!v||!Array.isArray(v.grid))return false;
+    ({level,score,base,grid}=v);
+  }catch(e){return false}
+  n=Math.min(3+level,7);
+  left=grid.filter(x=>x!==null).length;
+  if(left)draw();
+  else{level++;base=score;build()}
+  return true;
+}
+function home(){
+  $("total").textContent="⭐ اسکور: "+score;
+  $("where").textContent="آپ لیول "+level+" پر ہیں";
+}
 const praise=[["Correct!","درست!"],["Well done!","شاباش!"],["Great!","بہت خوب!"],["Amazing!","کمال!"]];
 const stickers=["⭐","🎉","👏","😍","🏆","🌟"];
 
@@ -100,6 +129,7 @@ function build(){
   }
   left=grid.filter(v=>v!==null).length;
   draw();
+  save();
 }
 function draw(){
   const b=$("board");
@@ -120,7 +150,7 @@ function draw(){
   $("next").hidden=true;
   info();
 }
-function info(){$("info").textContent=`Level ${level} | Arrows left: ${left}`}
+function info(){$("info").textContent=`Score: ${score} | Level ${level} | Arrows left: ${left}`}
 function tap(t,i){
   const d=grid[i];
   if(d===null)return;
@@ -131,7 +161,7 @@ function tap(t,i){
     return;
   }
   sticker(t);
-  grid[i]=null;left--;info();
+  grid[i]=null;left--;score+=10;info();save();
   t.style.transform=`translate(${D[d][1]*500}%,${D[d][2]*500}%)`;
   t.style.opacity=0;t.disabled=true;
   setTimeout(()=>t.remove(),350);
@@ -139,10 +169,13 @@ function tap(t,i){
   if(left)say(praise[Math.random()*praise.length|0]);
   else{say(["Level complete!","لیول مکمل ہو گیا!"]);$("next").hidden=false}
 }
-$("next").onclick=()=>{level++;build()};
-$("new").onclick=build;
+$("next").onclick=()=>{level++;base=score;build()};
+$("new").onclick=()=>{score=base;build()};
+$("yes").onclick=()=>{$("start").hidden=true};
+$("no").onclick=()=>{$("ask").textContent="ٹھیک ہے! جب دل چاہے «کھیلیں» دبائیں۔"};
 $("snd").onclick=()=>{sound=!sound;$("snd").textContent="Sound: "+(sound?"On":"Off")+" | آواز"};
-build();
+if(!load())build();
+home();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
